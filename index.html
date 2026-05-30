@@ -1,0 +1,1310 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Attendance Intel</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@300;400;500&family=Syne:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#080c10;--surface:#0d1218;--surface2:#121920;--surface3:#182030;--border:rgba(99,183,255,0.10);--border2:rgba(99,183,255,0.22);--accent:#3ecfff;--accent2:#00ffa3;--accent3:#ff6b6b;--text:#e8f4ff;--text2:#7a9bb5;--text3:#3d5a72;--mono:'DM Mono',monospace;--display:'Syne',sans-serif}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:var(--mono);min-height:100vh;overflow-x:hidden}
+body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(rgba(62,207,255,0.03) 1px,transparent 1px),linear-gradient(90deg,rgba(62,207,255,0.03) 1px,transparent 1px);background-size:48px 48px;pointer-events:none;z-index:0}
+body::after{content:'';position:fixed;top:-30%;left:-20%;width:60%;height:60%;background:radial-gradient(ellipse,rgba(62,207,255,0.06) 0%,transparent 70%);pointer-events:none;z-index:0;animation:drift 12s ease-in-out infinite alternate}
+@keyframes drift{from{transform:translate(0,0)}to{transform:translate(5%,8%)}}
+.container{position:relative;z-index:1;max-width:1300px;margin:0 auto;padding:2.5rem 2rem 4rem}
+.header{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:3rem;padding-bottom:1.5rem;border-bottom:1px solid var(--border)}
+.logo-tag{font-size:10px;letter-spacing:0.3em;color:var(--accent);text-transform:uppercase;margin-bottom:0.4rem}
+.logo-title{font-family:var(--display);font-size:2rem;font-weight:800;color:var(--text);letter-spacing:-0.02em;line-height:1}
+.logo-title span{color:var(--accent)}
+.header-status{text-align:right;font-size:11px;color:var(--text3);letter-spacing:0.05em}
+.status-dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--accent2);margin-right:6px;animation:pulse 2s infinite;vertical-align:middle}
+@keyframes pulse{0%,100%{opacity:1;box-shadow:0 0 0 0 rgba(0,255,163,0.4)}50%{opacity:0.7;box-shadow:0 0 0 5px rgba(0,255,163,0)}}
+.drop-panel{border:1.5px dashed var(--border2);border-radius:16px;background:var(--surface);padding:3rem 2rem;text-align:center;cursor:pointer;transition:all 0.25s;position:relative;overflow:hidden;margin-bottom:2rem}
+.drop-panel::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at 50% 0%,rgba(62,207,255,0.05) 0%,transparent 60%);pointer-events:none}
+.drop-panel:hover,.drop-panel.over{border-color:var(--accent);background:rgba(62,207,255,0.04);box-shadow:0 0 40px rgba(62,207,255,0.08)}
+.drop-icon{width:56px;height:56px;border-radius:12px;background:linear-gradient(135deg,var(--surface3),var(--surface2));border:1px solid var(--border2);display:flex;align-items:center;justify-content:center;margin:0 auto 1.25rem;font-size:24px}
+.drop-title{font-family:var(--display);font-size:1.1rem;font-weight:600;color:var(--text);margin-bottom:0.4rem}
+.drop-sub{font-size:12px;color:var(--text2);letter-spacing:0.05em}
+.file-loaded{display:none;align-items:center;gap:12px;background:rgba(0,255,163,0.06);border:1px solid rgba(0,255,163,0.2);border-radius:10px;padding:0.75rem 1.25rem;margin-bottom:2rem;font-size:13px}
+.file-loaded .check{color:var(--accent2);font-size:18px}
+.file-loaded .fname{color:var(--text);font-weight:500}
+.file-loaded .fmeta{color:var(--text2);font-size:11px;margin-top:2px}
+.controls-panel{display:none;background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:1.5rem 1.75rem;margin-bottom:2rem}
+.controls-title{font-size:10px;letter-spacing:0.25em;text-transform:uppercase;color:var(--text3);margin-bottom:1.25rem}
+.controls-grid{display:flex;gap:1rem;flex-wrap:wrap;align-items:flex-end}
+.field{display:flex;flex-direction:column;gap:5px}
+.field label{font-size:10px;letter-spacing:0.15em;text-transform:uppercase;color:var(--text2)}
+.field input,.field select{background:var(--surface2);border:1px solid var(--border2);border-radius:8px;color:var(--text);font-family:var(--mono);font-size:13px;padding:8px 12px;height:38px;outline:none;transition:border-color 0.2s,box-shadow 0.2s;color-scheme:dark}
+.field input:focus,.field select:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(62,207,255,0.1)}
+.field select option{background:#0d1218}
+.run-btn{height:38px;padding:0 1.75rem;background:var(--accent);color:#05090d;border:none;border-radius:8px;font-family:var(--display);font-size:13px;font-weight:700;letter-spacing:0.05em;cursor:pointer;transition:all 0.2s;display:flex;align-items:center;gap:8px;white-space:nowrap;min-width:160px;justify-content:center}
+.run-btn:hover:not(:disabled){background:#6ee0ff;transform:translateY(-1px);box-shadow:0 8px 24px rgba(62,207,255,0.25)}
+.run-btn:disabled{opacity:0.6;cursor:not-allowed}
+.progress-wrap{display:none;margin-top:1rem}
+.progress-track{height:4px;background:var(--surface3);border-radius:4px;overflow:hidden}
+.progress-bar-anim{height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));border-radius:4px;width:0%;transition:width 0.3s ease}
+.progress-label{font-size:11px;color:var(--text2);margin-top:6px}
+.stats-row{display:grid;grid-template-columns:repeat(4,1fr);gap:1rem;margin-bottom:2rem}
+.stat-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:1.25rem 1.5rem;position:relative;overflow:hidden}
+.stat-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,var(--accent-color,var(--accent)),transparent);opacity:0.6}
+.stat-n{font-family:var(--display);font-size:2.2rem;font-weight:800;color:var(--text);line-height:1;margin-bottom:0.4rem}
+.stat-n.green{color:var(--accent2)}.stat-n.red{color:var(--accent3)}.stat-n.blue{color:var(--accent)}
+.stat-label{font-size:10px;letter-spacing:0.15em;text-transform:uppercase;color:var(--text3)}
+.results-panel{display:none}
+.results-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem;flex-wrap:wrap;gap:8px}
+.results-title{font-family:var(--display);font-size:1rem;font-weight:600;color:var(--text)}
+.results-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.toggle-label{font-size:11px;color:var(--text2);cursor:pointer;display:flex;align-items:center;gap:6px;padding:6px 12px;border:1px solid var(--border);border-radius:20px;transition:all 0.2s;user-select:none}
+.toggle-label:hover{border-color:var(--border2);color:var(--text)}
+.toggle-label input{accent-color:var(--accent)}
+.export-btn{font-size:11px;border:1px solid var(--border2);background:transparent;color:var(--accent);border-radius:20px;padding:6px 14px;cursor:pointer;font-family:var(--mono);transition:all 0.2s}
+.export-btn:hover{background:rgba(62,207,255,0.08);border-color:var(--accent)}
+.tbl-wrap{border:1px solid var(--border);border-radius:12px;overflow:hidden;background:var(--surface)}
+.tbl-scroll{overflow:auto;max-height:560px}
+table{width:100%;border-collapse:collapse;font-size:12px}
+thead th{background:var(--surface2);padding:10px 14px;text-align:left;font-size:10px;letter-spacing:0.12em;text-transform:uppercase;color:var(--text3);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:2;white-space:nowrap;font-weight:400}
+thead th.slot-hdr{text-align:center;font-size:9px;padding:10px 5px;min-width:54px}
+thead th.slot-hdr.is-half{color:var(--accent)}
+tbody td{padding:8px 14px;border-bottom:1px solid var(--border);color:var(--text2);white-space:nowrap}
+tbody tr:last-child td{border-bottom:none}
+tbody tr:hover td{background:var(--surface2);color:var(--text)}
+td.lead-email{color:var(--text);font-size:12px;max-width:220px;overflow:hidden;text-overflow:ellipsis}
+td.slot-cell{text-align:center;padding:8px 3px}
+td.slot-yes{color:var(--accent2)}
+td.slot-no{color:var(--surface3)}
+td.score{color:var(--accent);font-weight:500}
+td.score-zero{color:var(--text3)}
+td.age-cell{color:var(--text2);font-size:11px;letter-spacing:0.04em;text-transform:lowercase}
+td.age-cell::before{content:'';display:inline-block;width:5px;height:5px;border-radius:50%;background:var(--accent);margin-right:6px;vertical-align:middle;opacity:0.5}
+.mini-bar{height:3px;border-radius:2px;background:var(--surface3);margin-top:4px;overflow:hidden;width:70px}
+.mini-fill{height:100%;background:var(--accent2);border-radius:2px}
+.err-msg{background:rgba(255,107,107,0.07);border:1px solid rgba(255,107,107,0.25);border-radius:10px;padding:1rem 1.25rem;font-size:13px;color:var(--accent3);margin-bottom:1.5rem;display:none}
+.summary-panel{display:none;margin-top:2.5rem}
+.summary-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem;flex-wrap:wrap;gap:8px}
+.summary-title{font-family:var(--display);font-size:1rem;font-weight:600;color:var(--text)}
+.summary-wrap{border:1px solid var(--border);border-radius:12px;overflow:hidden;background:var(--surface)}
+.summary-scroll{overflow:auto;max-height:600px}
+.summary-tbl{width:100%;border-collapse:collapse;font-size:13px}
+.summary-tbl thead th{background:var(--surface2);padding:12px 20px;text-align:left;font-size:10px;letter-spacing:0.12em;text-transform:uppercase;color:var(--text3);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:2;font-weight:400;white-space:nowrap}
+.summary-tbl tbody td{padding:10px 20px;border-bottom:1px solid var(--border);color:var(--text2);white-space:nowrap}
+.summary-tbl tbody tr:last-child td{border-bottom:none}
+.summary-tbl tbody tr:hover td{background:var(--surface2);color:var(--text)}
+.summary-tbl td.time-col{color:var(--text);font-weight:500}
+.summary-tbl td.count-col{color:var(--accent);font-family:var(--display);font-weight:700;font-size:14px}
+.summary-tbl td.pct-col{color:var(--accent2);font-family:var(--display);font-weight:600}
+.summary-tbl td.is-peak{color:var(--accent2)}
+.summary-tbl tr.peak-row td{background:rgba(0,255,163,0.04)}
+.summary-tbl th.dim-group-hdr{background:var(--surface3);color:var(--accent);font-size:11px;letter-spacing:0.12em;text-transform:uppercase;border-bottom:1px solid var(--accent);text-align:center}
+.summary-tbl thead tr:nth-child(2) th{font-size:10px;background:var(--surface2);color:var(--text2)}
+.pagination{display:none;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-top:1rem;padding:0.75rem 1rem;background:var(--surface);border:1px solid var(--border);border-radius:10px}
+.pagination.active{display:flex}
+.page-info{font-size:11px;color:var(--text2);letter-spacing:0.05em}
+.page-nav{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.page-btn{background:transparent;border:1px solid var(--border2);color:var(--text2);font-family:var(--mono);font-size:11px;padding:5px 12px;border-radius:6px;cursor:pointer;transition:all 0.15s}
+.page-btn:hover:not(:disabled){background:rgba(62,207,255,0.08);border-color:var(--accent);color:var(--accent)}
+.page-btn:disabled{opacity:0.35;cursor:not-allowed}
+.page-num{font-size:11px;color:var(--text);padding:0 10px;font-family:var(--mono);min-width:90px;text-align:center}
+.downloads-bar{display:none;background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:1.25rem 1.5rem;margin-bottom:2rem}
+.downloads-bar.active{display:block}
+.downloads-title{font-size:10px;letter-spacing:0.25em;text-transform:uppercase;color:var(--text3);margin-bottom:1rem}
+.downloads-actions{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:1rem}
+@media(max-width:680px){.downloads-actions{grid-template-columns:1fr}}
+.dl-btn{display:flex;align-items:center;gap:14px;background:var(--surface2);border:1px solid var(--border2);border-radius:10px;padding:14px 18px;color:var(--text);font-family:var(--mono);cursor:pointer;text-align:left;transition:all 0.2s}
+.dl-btn:hover{border-color:var(--accent);background:rgba(62,207,255,0.05);transform:translateY(-1px);box-shadow:0 4px 16px rgba(62,207,255,0.1)}
+.dl-btn.primary{background:linear-gradient(135deg,rgba(62,207,255,0.12),rgba(0,255,163,0.06));border-color:var(--accent)}
+.dl-btn.primary:hover{background:linear-gradient(135deg,rgba(62,207,255,0.2),rgba(0,255,163,0.1));box-shadow:0 4px 20px rgba(62,207,255,0.2)}
+.dl-icon{font-size:22px;color:var(--accent);flex-shrink:0;width:42px;height:42px;border-radius:10px;background:rgba(62,207,255,0.08);display:flex;align-items:center;justify-content:center}
+.dl-btn.primary .dl-icon{background:rgba(0,255,163,0.1);color:var(--accent2)}
+.dl-text{flex:1;min-width:0}
+.dl-label{font-family:var(--display);font-size:14px;font-weight:600;color:var(--text);margin-bottom:3px}
+.dl-sub{font-size:11px;color:var(--text2);letter-spacing:0.03em}
+@keyframes fadeUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+.animate{animation:fadeUp 0.35s ease both}
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="header animate">
+    <div>
+      <div class="logo-tag">// Session Intelligence</div>
+      <div class="logo-title">Attendance<span>Intel</span></div>
+    </div>
+    <div class="header-status">
+      <div><span class="status-dot"></span>READY</div>
+      <div style="margin-top:4px">Zoom Attendance Analyzer</div>
+    </div>
+  </div>
+
+  <div class="err-msg" id="errMsg"></div>
+
+  <div class="drop-panel animate" id="dz">
+    <input type="file" id="fileInput" accept=".xlsx,.xls" style="display:none">
+    <div class="drop-icon">📊</div>
+    <div class="drop-title">Drop your Zoom Excel report here</div>
+    <div class="drop-sub">Supports .xlsx &amp; .xls &nbsp;·&nbsp; Lead columns auto-detected</div>
+  </div>
+
+  <div class="file-loaded" id="fileLoaded">
+    <span class="check">✓</span>
+    <div>
+      <div class="fname" id="fName"></div>
+      <div class="fmeta" id="fMeta"></div>
+    </div>
+  </div>
+
+  <div class="controls-panel animate" id="controlsPanel">
+    <div class="controls-title">// Analysis Parameters</div>
+    <div class="controls-grid">
+      <div class="field">
+        <label>Meeting Date</label>
+        <input type="date" id="meetDate" value="2026-10-05">
+      </div>
+      <div class="field">
+        <label>Start Time</label>
+        <input type="time" id="startTime" value="10:55">
+      </div>
+      <div class="field">
+        <label>End Time</label>
+        <input type="time" id="endTime" value="15:00">
+      </div>
+      <div class="field">
+        <label>Slot Interval</label>
+        <select id="interval">
+          <option value="5" selected>5 minutes</option>
+          <option value="10">10 minutes</option>
+          <option value="15">15 minutes</option>
+          <option value="1">1 minute</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Session Label</label>
+        <input type="text" id="sessionLabel" value="Attendance" placeholder="e.g. Python (Snehil)" style="min-width:180px">
+      </div>
+      <button class="run-btn" id="runBtn" onclick="runAnalysis()">▶ Run Analysis</button>
+    </div>
+    <div class="progress-wrap" id="progressWrap">
+      <div class="progress-track"><div class="progress-bar-anim" id="progressBar"></div></div>
+      <div class="progress-label" id="progressLabel">Processing…</div>
+    </div>
+  </div>
+
+  <div class="stats-row" id="statsRow" style="display:none"></div>
+
+  <div class="downloads-bar" id="downloadsBar">
+    <div class="downloads-title">// Download Reports</div>
+    <div class="downloads-actions">
+      <button class="dl-btn primary" onclick="downloadAttendanceTable()">
+        <div class="dl-icon">⬇</div>
+        <div class="dl-text">
+          <div class="dl-label">Download Attendance Table</div>
+          <div class="dl-sub">Time · Count · Percentage (per slot)</div>
+        </div>
+      </button>
+      <button class="dl-btn" onclick="exportCSV()">
+        <div class="dl-icon">⬇</div>
+        <div class="dl-text">
+          <div class="dl-label">Download Full Matrix</div>
+          <div class="dl-sub">Lead × Slot detailed CSV with totals</div>
+        </div>
+      </button>
+      <button class="dl-btn" onclick="downloadRetentionCurve()">
+        <div class="dl-icon">⬇</div>
+        <div class="dl-text">
+          <div class="dl-label">Download Retention by Minutes</div>
+          <div class="dl-sub">Leads who stayed at least N minutes</div>
+        </div>
+      </button>
+    </div>
+  </div>
+
+  <div class="results-panel animate" id="resultsPanel">
+    <div class="results-header">
+      <div class="results-title">Lead Presence Matrix</div>
+      <div class="results-actions">
+        <label class="toggle-label">
+          <input type="checkbox" id="onlyPresent" onchange="resetAndRender()"> Attended only
+        </label>
+        <label class="toggle-label">
+          <input type="checkbox" id="compactToggle" onchange="onCompactChange()"> Compact view
+        </label>
+        <label class="toggle-label" style="cursor:default">
+          Show
+          <select id="pageSize" onchange="onPageSizeChange()" style="background:transparent;border:none;color:var(--text);font-family:var(--mono);font-size:11px;outline:none;cursor:pointer">
+            <option value="50">50</option>
+            <option value="100" selected>100</option>
+            <option value="250">250</option>
+            <option value="500">500</option>
+          </select>
+          per page
+        </label>
+        <button class="export-btn" onclick="exportCSV()">↓ Export CSV</button>
+      </div>
+    </div>
+    <div class="tbl-wrap"><div class="tbl-scroll"><table id="resultTable"></table></div></div>
+    <div class="pagination" id="pagination">
+      <div class="page-info" id="pageInfo"></div>
+      <div class="page-nav">
+        <button class="page-btn" id="firstBtn" onclick="goToPage(0)">« First</button>
+        <button class="page-btn" id="prevBtn" onclick="goToPage(currentPage-1)">‹ Prev</button>
+        <span class="page-num" id="pageNum"></span>
+        <button class="page-btn" id="nextBtn" onclick="goToPage(currentPage+1)">Next ›</button>
+        <button class="page-btn" id="lastBtn" onclick="goToLastPage()">Last »</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="summary-panel" id="summaryPanel">
+    <div class="summary-header">
+      <div class="summary-title">Attendance Timeline · Per Slot</div>
+      <div class="results-actions">
+        <button class="export-btn" onclick="downloadAttendanceTable()">↓ Download Attendance Table</button>
+      </div>
+    </div>
+    <div class="summary-wrap"><div class="summary-scroll"><table class="summary-tbl" id="summaryTable"></table></div></div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script>
+// ── State ──────────────────────────────────────────────────────────────────
+var attendeeRows = []; // {email, phone, join (mins from midnight), leave (mins)}
+var leadsRows    = []; // {email, phone, age, cityTier, salary}
+var slots        = []; // minutes from midnight
+var results      = []; // {lead, presence:{slotMin:bool}, totalPresent}
+var slotCounts   = []; // count of leads present per slot (parallel to slots[])
+
+// ── Dimensions ─────────────────────────────────────────────────────────────
+// Age / City Tier / Salary all behave the same way: they're categorical lead
+// attributes that get expanded into side-by-side count + % columns in the
+// summary panel and CSVs. To avoid triplicating the same code, we model each
+// as a "dimension" with the same shape, and most reports just iterate
+// `dimensions[]`.
+//
+// Each dimension entry:
+//   {
+//     key:        'age' | 'cityTier' | 'salary'   – property on lead object
+//     label:      display name, e.g. 'City Tier'
+//     present:    true if the column was found in the upload
+//     groups:     ordered list of unique group labels
+//     slotCounts: { group: [perSlotCount,...] }   parallel to slots[]
+//     leadCounts: { group: totalLeadsInGroup }    full totals (with missing)
+//     denomCounts:{ group: totalLeadsForPctCalc } excludes 'Data Not Available'
+//     hasMissing: true if any 'Data Not Available' rows exist in this dimension
+//   }
+//
+// For age, 'Unknown' is a real group with its own column.
+// For cityTier/salary, 'Data Not Available' leads are STILL counted into the
+// matrix and into their own group column, but excluded from the denominator
+// when computing percentages for OTHER groups in the same dimension.
+// Concretely: a lead with cityTier='Data Not Available' contributes to the
+// "Data Not Available" column's count, but doesn't shrink the T1/T2/T3 %
+// denominators.
+
+var dimensions = []; // populated during handleFile
+
+// Legacy aliases kept for code that hasn't been migrated yet
+var ageGroups    = [];
+var slotCountsByAge = {};
+var leadCountByAge  = {};
+var hasAgeData      = false;
+
+var currentPage  = 0;  // for pagination of the matrix
+var pageSize     = 100;
+var compactMode  = false; // hide slot-dot columns when true (huge data)
+
+// Canonical detection of "Data Not Available" — only the literal phrase (any
+// case + whitespace variants). A blank cell or any other text is treated as
+// a real value: blanks for cityTier/salary become 'Unknown' just like age.
+function isDataNotAvailable(s){
+  if(s===null||s===undefined) return false;
+  var v = String(s).trim().toLowerCase().replace(/\s+/g,' ');
+  return v === 'data not available';
+}
+
+// ── Drop zone ──────────────────────────────────────────────────────────────
+var dz = document.getElementById('dz');
+var fi = document.getElementById('fileInput');
+dz.addEventListener('click', function(){ fi.click(); });
+dz.addEventListener('dragover', function(e){ e.preventDefault(); dz.classList.add('over'); });
+dz.addEventListener('dragleave', function(){ dz.classList.remove('over'); });
+dz.addEventListener('drop', function(e){ e.preventDefault(); dz.classList.remove('over'); if (e.dataTransfer.files[0]) handleFile(e.dataTransfer.files[0]); });
+fi.addEventListener('change', function(e){ if (e.target.files[0]) handleFile(e.target.files[0]); });
+
+function showErr(msg){ var el=document.getElementById('errMsg'); el.textContent=msg; el.style.display=msg?'block':'none'; }
+
+// ── Phone / email normalisation ────────────────────────────────────────────
+function normPhone(p){
+  if(p===null||p===undefined||p==='') return '';
+  var s=String(p).trim().replace(/[\s\-\.\(\)\/]/g,'');
+  if(s.charAt(0)==='+') s=s.slice(1);
+  s=s.replace(/\D/g,'');
+  if(s.length===12&&s.slice(0,2)==='91') s=s.slice(2);
+  if(s.length===11&&s.charAt(0)==='0')   s=s.slice(1);
+  return s;
+}
+function normEmail(e){ return e?String(e).trim().toLowerCase():''; }
+
+// ── Age-group normalisation ────────────────────────────────────────────────
+// Collapse case/whitespace variants so "Below 26" and "below 26" don't split
+// into two groups. Blank/missing → "Unknown" (per user spec).
+function normAge(a){
+  if(a===null||a===undefined) return 'Unknown';
+  var s = String(a).trim();
+  if(!s) return 'Unknown';
+  // Lowercase the comparison key but keep first-letter casing for display.
+  // Most Zoom exports come as a mix of "26-29", "below 26", "Above 50" —
+  // normalise to lowercase then re-capitalise the leading word.
+  s = s.replace(/\s+/g,' ');
+  return s;
+}
+
+// ── City Tier normalisation ────────────────────────────────────────────────
+// Common values: T1, T2, T3 (sometimes "Tier 1", "tier 2"). Normalise to
+// canonical "T1"/"T2"/"T3" so trivial casing/format variants don't fragment
+// the column. "Data Not Available" passes through unchanged so downstream
+// code can detect it.
+function normCityTier(c){
+  if(c===null||c===undefined) return 'Unknown';
+  var s = String(c).trim();
+  if(!s) return 'Unknown';
+  s = s.replace(/\s+/g,' ');
+  // Normalise common variants: "tier 1", "TIER 1", "t-1" → "T1"
+  var m = s.match(/^t[ier\s\-]*([0-9]+)$/i);
+  if(m) return 'T'+m[1];
+  return s;
+}
+
+// ── Salary Range normalisation ─────────────────────────────────────────────
+// Values seen: "< 2LPA", "2-5 LPA", "5-8 LPA", "18+ LPA", "Data Not Available".
+// Normalise whitespace and collapse "<2LPA" / "< 2LPA" variants.
+function normSalary(s){
+  if(s===null||s===undefined) return 'Unknown';
+  var v = String(s).trim();
+  if(!v) return 'Unknown';
+  v = v.replace(/\s+/g,' ');
+  // Drop the space between operator and number for consistency
+  // "< 2LPA" and "<2LPA" should be the same bucket
+  v = v.replace(/^([<>]=?)\s+/,'$1 ');
+  return v;
+}
+
+// ── Column finder ──────────────────────────────────────────────────────────
+function findCol(keys, hints){
+  // 1. Exact normalised match
+  for(var i=0;i<keys.length;i++){
+    var kn=keys[i].toLowerCase().replace(/[\s_\-]/g,'');
+    for(var j=0;j<hints.length;j++) if(kn===hints[j].toLowerCase().replace(/[\s_\-]/g,'')) return keys[i];
+  }
+  // 2. Partial match
+  for(var i=0;i<keys.length;i++){
+    var kn=keys[i].toLowerCase().replace(/[\s_\-]/g,'');
+    for(var j=0;j<hints.length;j++) if(kn.indexOf(hints[j].toLowerCase().replace(/[\s_\-]/g,''))!==-1) return keys[i];
+  }
+  return '';
+}
+
+// ── Excel date → minutes from midnight (for that day) ─────────────────────
+// Handles three cases:
+//  1) Excel numeric serial date (via SheetJS)
+//  2) String dates with optional AM/PM suffix — e.g. Zoom's US format
+//     "04/26/2026 10:49:22 AM"
+//  3) ISO-ish strings
+// Crucially: AM/PM is detected and applied (without it, "1:47 PM" would be
+// read as "1:47 AM" — a 12-hour error — and an attendee's leave time can
+// silently fall before their join time, dropping the row from analysis.)
+// Date-component order is inferred (MM/DD vs DD/MM) by checking which value
+// is >12; defaults to MM/DD when ambiguous, since Zoom exports US format.
+function parseExcelDate(v){
+  if(v===null||v===undefined||v==='') return null;
+  if(typeof v==='number'){
+    try{ var d=XLSX.SSF.parse_date_code(v); if(d) return new Date(d.y,d.m-1,d.d,d.H,d.M,Math.floor(d.S||0)); }catch(e){}
+    return null;
+  }
+  if(typeof v==='string'){
+    var s=v.trim(); if(!s) return null;
+
+    // Detect & strip trailing AM/PM (case-insensitive, supports "A.M."/"P.M.")
+    var ampm=null;
+    var ampmRe=/\s*(AM|PM|am|pm|A\.M\.|P\.M\.|a\.m\.|p\.m\.)\s*$/;
+    var ampmMatch=s.match(ampmRe);
+    if(ampmMatch){
+      ampm = ampmMatch[1].charAt(0).toUpperCase()==='A' ? 'AM' : 'PM';
+      s = s.replace(ampmRe,'').trim();
+    }
+    function applyAmPm(h){
+      if(ampm==='PM' && h<12) return h+12;
+      if(ampm==='AM' && h===12) return 0;
+      return h;
+    }
+
+    // Date+time, MM/DD/YYYY or DD/MM/YYYY style (with - or /)
+    var m1=s.match(/^(\d{1,2})[-\/](\d{1,2})[-\/](\d{4})[T\s]+(\d{1,2}):(\d{2})(?::(\d{2}))?/);
+    if(m1){
+      var p1=+m1[1], p2=+m1[2], yr=+m1[3];
+      var h=applyAmPm(+m1[4]), mn=+m1[5], sec=+(m1[6]||0);
+      // Infer day/month order. Default MM/DD (Zoom's locale).
+      var day, month;
+      if(p1>12){ day=p1; month=p2; }        // p1 must be day → DD/MM
+      else if(p2>12){ day=p2; month=p1; }   // p2 must be day → MM/DD
+      else { day=p2; month=p1; }             // ambiguous → assume MM/DD
+      return new Date(yr, month-1, day, h, mn, sec);
+    }
+
+    // ISO-ish YYYY-MM-DD HH:MM[:SS]
+    var m2=s.match(/^(\d{4})[-\/](\d{1,2})[-\/](\d{1,2})[T\s]+(\d{1,2}):(\d{2})(?::(\d{2}))?/);
+    if(m2){
+      var h=applyAmPm(+m2[4]);
+      return new Date(+m2[1],+m2[2]-1,+m2[3],h,+m2[5],+(m2[6]||0));
+    }
+
+    // Fall-back: native parser (pass original to preserve AM/PM for it)
+    var d2=new Date(v);
+    if(!isNaN(d2.getTime())) return d2;
+  }
+  return null;
+}
+function toMins(dt){ return dt ? dt.getHours()*60+dt.getMinutes() : -1; }
+
+// ── File handler ───────────────────────────────────────────────────────────
+function handleFile(file){
+  showErr('');
+  var reader=new FileReader();
+  reader.onerror=function(){ showErr('Failed to read file.'); };
+  reader.onload=function(e){
+    try{
+      var wb=XLSX.read(new Uint8Array(e.target.result),{type:'array',cellDates:false,raw:false});
+      var ws=wb.Sheets[wb.SheetNames[0]];
+      var rows=XLSX.utils.sheet_to_json(ws,{defval:'',raw:false});
+      if(!rows.length){ showErr('No data found.'); return; }
+
+      var keys=Object.keys(rows[0]);
+      var emailCol      =findCol(keys,['email','Email']);
+      var phoneCol      =findCol(keys,['phone','Phone']);
+      var joinCol       =findCol(keys,['JoinTime','Join Time','jointime','join time']);
+      var leaveCol      =findCol(keys,['LeaveTime','Leave Time','leavetime','leave time']);
+      var leadsEmailCol =findCol(keys,['Leads email','leads email','Lead email','lead email','Leadsema','Leadema','LeadsEmail','LeadEmail']);
+      var leadsPhoneCol =findCol(keys,['Leads phone','leads phone','Lead phone','lead phone','LeadsPhone','LeadPhone']);
+      var leadsAgeCol   =findCol(keys,['Leads age','leads age','Lead age','lead age','LeadsAge','LeadAge','Age','age']);
+      var cityTierCol   =findCol(keys,['City_Tier','City Tier','citytier','cityTier','Tier','tier']);
+      var salaryCol     =findCol(keys,['Salary_Range','Salary Range','salaryrange','Salary','salary','Income','income']);
+
+      if(!joinCol||!leaveCol){ showErr('Cannot find Join/Leave Time columns. Found: '+keys.join(', ')); return; }
+      if(!leadsEmailCol&&!leadsPhoneCol){ showErr('Cannot find Leads Email/Phone columns. Found: '+keys.join(', ')); return; }
+
+      // Build attendee index: store as {email, phone, joinMins, leaveMins}
+      attendeeRows=[];
+      var dateGuess=null;
+      for(var i=0;i<rows.length;i++){
+        var r=rows[i];
+        var jd=parseExcelDate(r[joinCol]);
+        var ld=parseExcelDate(r[leaveCol]);
+        var em=normEmail(r[emailCol]);
+        var ph=normPhone(r[phoneCol]);
+        if((em||ph)&&jd&&ld){
+          if(!dateGuess) dateGuess=jd;
+          attendeeRows.push({email:em,phone:ph,joinMins:toMins(jd),leaveMins:toMins(ld)});
+        }
+      }
+
+      // Build unique leads (with age/cityTier/salary, if columns present)
+      hasAgeData = !!leadsAgeCol;
+      var hasCityTier = !!cityTierCol;
+      var hasSalary   = !!salaryCol;
+      var seen={};
+      leadsRows=[];
+      ageGroups=[];
+
+      // Collect ordered unique values per dimension as we encounter them
+      var ageSeen={}, citySeen={}, salarySeen={};
+      var ageOrder=[], cityOrder=[], salaryOrder=[];
+
+      for(var i=0;i<rows.length;i++){
+        var r=rows[i];
+        var lem=normEmail(r[leadsEmailCol]);
+        var lph=normPhone(r[leadsPhoneCol]);
+        if(!lem&&!lph) continue;
+        var key=lem+'||'+lph;
+        if(!seen[key]){
+          seen[key]=true;
+          var age      = hasAgeData ? normAge(r[leadsAgeCol]) : '';
+          // For cityTier/salary: detect "Data Not Available" BEFORE normalising,
+          // because the normaliser would otherwise pass the literal through.
+          // We preserve it as a real group label so it appears in the matrix,
+          // but downstream % math will use a different denominator for it.
+          var cityRaw = hasCityTier ? r[cityTierCol] : '';
+          var salRaw  = hasSalary   ? r[salaryCol]   : '';
+          var cityTier = hasCityTier
+            ? (isDataNotAvailable(cityRaw) ? 'Data Not Available' : normCityTier(cityRaw))
+            : '';
+          var salary   = hasSalary
+            ? (isDataNotAvailable(salRaw) ? 'Data Not Available' : normSalary(salRaw))
+            : '';
+
+          leadsRows.push({email:lem,phone:lph,age:age,cityTier:cityTier,salary:salary});
+
+          if(hasAgeData    && !ageSeen[age])         { ageSeen[age]=true;         ageOrder.push(age); }
+          if(hasCityTier   && !citySeen[cityTier])   { citySeen[cityTier]=true;   cityOrder.push(cityTier); }
+          if(hasSalary     && !salarySeen[salary])   { salarySeen[salary]=true;   salaryOrder.push(salary); }
+        }
+      }
+
+      // ── Sort each dimension's groups into a stable, friendly order ──
+      // Same idea for all three: known canonical bands first, then alphabetical,
+      // with "Unknown" and "Data Not Available" always pushed to the right edge
+      // so they don't compete with real categories.
+      function sortGroups(groups, preferredOrder){
+        var demoted = {'Unknown':1,'Data Not Available':2};
+        return groups.slice().sort(function(a,b){
+          var da = demoted[a]||0, db = demoted[b]||0;
+          if(da!==db) return da-db; // demoted ones go last, in their own order
+          if(da&&db) return da-db;
+          var ia = preferredOrder.indexOf(a);
+          var ib = preferredOrder.indexOf(b);
+          if(ia!==-1 && ib!==-1) return ia-ib;
+          if(ia!==-1) return -1;
+          if(ib!==-1) return 1;
+          return a.localeCompare(b);
+        });
+      }
+
+      var agePreferred    = ['Under 21','below 26','Below 26','21-25','26-29','30-50','Above 50','above 50'];
+      var cityPreferred   = ['T1','T2','T3','T4','T5'];
+      var salaryPreferred = ['< 2LPA','<2LPA','2-5 LPA','5-8 LPA','8-12 LPA','12-18 LPA','18+ LPA'];
+
+      ageGroups = hasAgeData ? sortGroups(ageOrder, agePreferred) : [];
+      var cityGroups   = hasCityTier ? sortGroups(cityOrder, cityPreferred) : [];
+      var salaryGroups = hasSalary   ? sortGroups(salaryOrder, salaryPreferred) : [];
+
+      // ── Build dimensions[] descriptors ──
+      // These are populated lazily in runAnalysis (slotCounts come from there);
+      // here we just set up the shape so renderSummary/CSV exports can iterate.
+      dimensions = [];
+      if(hasAgeData)  dimensions.push({key:'age',      label:'Age',        present:true, groups:ageGroups,    slotCounts:{}, leadCounts:{}, denomCounts:{}, hasMissing:false, missingLabel:'Unknown'});
+      if(hasCityTier) dimensions.push({key:'cityTier', label:'City Tier',  present:true, groups:cityGroups,   slotCounts:{}, leadCounts:{}, denomCounts:{}, hasMissing:false, missingLabel:'Data Not Available'});
+      if(hasSalary)   dimensions.push({key:'salary',   label:'Salary',     present:true, groups:salaryGroups, slotCounts:{}, leadCounts:{}, denomCounts:{}, hasMissing:false, missingLabel:'Data Not Available'});
+
+      // Auto-date
+      if(dateGuess){
+        var y=dateGuess.getFullYear();
+        var mo=String(dateGuess.getMonth()+1).padStart(2,'0');
+        var dy=String(dateGuess.getDate()).padStart(2,'0');
+        document.getElementById('meetDate').value=y+'-'+mo+'-'+dy;
+      }
+
+      document.getElementById('fName').textContent=file.name;
+      var meta = attendeeRows.length+' attendee records · '+leadsRows.length+' unique leads';
+      for(var di=0; di<dimensions.length; di++){
+        var d = dimensions[di];
+        meta += ' · ' + d.groups.length + ' ' + d.label.toLowerCase() + (d.groups.length===1?'':'s');
+      }
+      document.getElementById('fMeta').textContent = meta;
+      document.getElementById('fileLoaded').style.display='flex';
+      document.getElementById('controlsPanel').style.display='block';
+      document.getElementById('statsRow').style.display='none';
+      document.getElementById('resultsPanel').style.display='none';
+      document.getElementById('summaryPanel').style.display='none';
+      document.getElementById('downloadsBar').classList.remove('active');
+
+    }catch(err){ console.error(err); showErr('Parse error: '+err.message); }
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+// ── Core analysis — hash map approach O(attendees + leads*slots) ───────────
+// Strategy:
+//  1. For each attendee row, for each slot minute, store email→true & phone→true
+//     in a Set per slot. This is O(attendees * slots).
+//  2. For each lead, check if their email or phone is in the set for that slot.
+//     This is O(leads * slots) with O(1) set lookup.
+// Total: O((attendees + leads) * slots) instead of O(attendees * leads * slots)
+
+function runAnalysis(){
+  showErr('');
+  if(!attendeeRows.length){ showErr('Upload a file first.'); return; }
+
+  var dp=document.getElementById('meetDate').value.split('-');
+  var yr=+dp[0],mo=+dp[1],dy_=+dp[2];
+  // We don't need date for mins-from-midnight comparison — already extracted
+  // But keep for reference; all rows assumed same meeting day
+
+  var sp=document.getElementById('startTime').value.split(':');
+  var ep=document.getElementById('endTime').value.split(':');
+  var sh=+sp[0],sm=+sp[1],eh=+ep[0],em_=+ep[1];
+  var interval=parseInt(document.getElementById('interval').value,10);
+
+  slots=[];
+  var cur=sh*60+sm, endm=eh*60+em_;
+  while(cur<=endm){ slots.push(cur); cur+=interval; }
+  if(!slots.length){ showErr('No slots — check times.'); return; }
+
+  var btn=document.getElementById('runBtn');
+  btn.disabled=true; btn.textContent='⏳ Building index…';
+
+  var pw=document.getElementById('progressWrap');
+  var pb=document.getElementById('progressBar');
+  var pl=document.getElementById('progressLabel');
+  pw.style.display='block'; pb.style.width='0%';
+
+  // Use chunked async processing to keep UI responsive
+  setTimeout(function(){
+    try{
+      // ── Step 1: build per-slot presence sets ──────────────────────────────
+      // slotSets[i] = {emails: Set, phones: Set} for slots[i]
+      // PERF: instead of scanning every slot per attendee, compute the slot
+      // index range arithmetically — O(hits) per attendee instead of O(slots).
+      var slotSets=[];
+      for(var si=0;si<slots.length;si++) slotSets.push({emails:new Set(),phones:new Set()});
+
+      var slotStart = slots[0];
+      var slotsLast = slots.length - 1;
+      var slotEnd   = slots[slotsLast];
+
+      for(var ai=0;ai<attendeeRows.length;ai++){
+        var att=attendeeRows[ai];
+        var jm=att.joinMins, lm=att.leaveMins;
+        // Skip if attendee window doesn't overlap the slot range at all
+        if(lm < slotStart || jm > slotEnd) continue;
+
+        var firstIdx = jm <= slotStart ? 0 : Math.ceil((jm - slotStart) / interval);
+        var lastIdx  = lm >= slotEnd   ? slotsLast : Math.floor((lm - slotStart) / interval);
+        if(firstIdx < 0) firstIdx = 0;
+        if(lastIdx > slotsLast) lastIdx = slotsLast;
+
+        var em=att.email, ph=att.phone;
+        for(var si=firstIdx; si<=lastIdx; si++){
+          if(em) slotSets[si].emails.add(em);
+          if(ph) slotSets[si].phones.add(ph);
+        }
+      }
+
+      pl.textContent='Matching leads…';
+      pb.style.width='50%';
+
+      // ── Step 2: check each lead against slot sets ─────────────────────────
+      // Also tally slotCounts here in one pass (used by renderSummary).
+      // Per-dimension (age / city tier / salary) tallies are done in the same
+      // pass — costs one extra increment per dimension per hit, keeps the
+      // loop O((A+L)·S).
+      results=[];
+      slotCounts = new Array(slots.length);
+      for(var si=0;si<slots.length;si++) slotCounts[si]=0;
+
+      // Initialise per-dimension structures
+      for(var di=0; di<dimensions.length; di++){
+        var d = dimensions[di];
+        d.slotCounts = {};
+        d.leadCounts = {};
+        d.denomCounts = {};
+        d.hasMissing = false;
+        for(var gi=0; gi<d.groups.length; gi++){
+          var g = d.groups[gi];
+          d.slotCounts[g] = new Array(slots.length);
+          for(var si=0;si<slots.length;si++) d.slotCounts[g][si]=0;
+          d.leadCounts[g] = 0;
+        }
+      }
+
+      // Legacy age-only refs (still used in a couple of places)
+      slotCountsByAge = {};
+      leadCountByAge  = {};
+      if(hasAgeData){
+        for(var gi=0; gi<ageGroups.length; gi++){
+          var g = ageGroups[gi];
+          slotCountsByAge[g] = new Array(slots.length);
+          for(var si=0;si<slots.length;si++) slotCountsByAge[g][si]=0;
+          leadCountByAge[g] = 0;
+        }
+      }
+
+      for(var li=0;li<leadsRows.length;li++){
+        var lead=leadsRows[li];
+        var presence={};
+        var total=0;
+        var lem=lead.email, lph=lead.phone;
+
+        // Resolve each dimension's group bucket once (small constant factor)
+        // Storing references locally avoids repeated dict lookups inside the
+        // slot loop.
+        var dimBuckets = [];
+        for(var di=0; di<dimensions.length; di++){
+          var d = dimensions[di];
+          var gv = lead[d.key];
+          d.leadCounts[gv]++;
+          if(gv === d.missingLabel) d.hasMissing = true;
+          dimBuckets.push(d.slotCounts[gv]);
+        }
+
+        // Keep age legacy in sync
+        if(hasAgeData) leadCountByAge[lead.age]++;
+        var ageBucketLegacy = hasAgeData ? slotCountsByAge[lead.age] : null;
+
+        for(var si=0;si<slots.length;si++){
+          var ss=slotSets[si];
+          var hit = (lem && ss.emails.has(lem)) || (lph && ss.phones.has(lph));
+          presence[slots[si]]=hit;
+          if(hit){
+            total++;
+            slotCounts[si]++;
+            if(ageBucketLegacy) ageBucketLegacy[si]++;
+            for(var di=0; di<dimBuckets.length; di++) dimBuckets[di][si]++;
+          }
+        }
+        results.push({lead:lead,presence:presence,totalPresent:total});
+      }
+
+      // ── Compute denominators for percentage calculations ──
+      // Each group's % uses ITS OWN total leads as the denominator. So a "T1 %"
+      // cell reads as "X% of all T1 leads attended at least N minutes" —
+      // independent of how many leads have Data Not Available for City Tier.
+      // This means DNA leads naturally don't shrink T1/T2/T3's denominators;
+      // they just appear in their own "Data Not Available" column.
+      //
+      // The DNA group itself has a valid denominator (its own count), but the
+      // percentage value isn't meaningful for analysis since these leads have
+      // no known dimension value. We display it as a percentage anyway for
+      // completeness — viewers can ignore that column.
+      for(var di=0; di<dimensions.length; di++){
+        var d = dimensions[di];
+        for(var gi=0; gi<d.groups.length; gi++){
+          var g = d.groups[gi];
+          d.denomCounts[g] = d.leadCounts[g];
+        }
+      }
+
+      results.sort(function(a,b){ return b.totalPresent-a.totalPresent; });
+
+      pb.style.width='90%';
+      pl.textContent='Rendering…';
+
+      setTimeout(function(){
+        var attended=results.filter(function(r){ return r.totalPresent>0; }).length;
+        var absent=results.length-attended;
+
+        // Auto-enable compact mode for huge matrices to keep the browser fast.
+        // 100k cells is roughly where rendering starts to feel heavy.
+        var cellEstimate = attended * slots.length;
+        var autoCompact = cellEstimate > 100000;
+        document.getElementById('compactToggle').checked = autoCompact;
+        compactMode = autoCompact;
+        currentPage = 0;
+
+        var sr=document.getElementById('statsRow');
+        sr.style.display='grid';
+        var sd=[
+          {n:results.length,label:'Total Leads', cls:'',      c:'#3ecfff'},
+          {n:attended,      label:'Attended',    cls:'green', c:'#00ffa3'},
+          {n:absent,        label:'Absent',      cls:'red',   c:'#ff6b6b'},
+          {n:slots.length,  label:'Time Slots',  cls:'blue',  c:'#3ecfff'}
+        ];
+        sr.innerHTML=sd.map(function(s){
+          return '<div class="stat-card" style="--accent-color:'+s.c+'"><div class="stat-n '+s.cls+'">'+s.n+'</div><div class="stat-label">'+s.label+'</div></div>';
+        }).join('');
+
+        document.getElementById('resultsPanel').style.display='block';
+        document.getElementById('summaryPanel').style.display='block';
+        document.getElementById('downloadsBar').classList.add('active');
+        renderTable();
+        renderSummary();
+
+        pb.style.width='100%';
+        pl.textContent='Done in seconds ✓';
+        btn.textContent='▶ Run Again';
+        btn.disabled=false;
+        setTimeout(function(){ pw.style.display='none'; },2000);
+      },30);
+
+    }catch(err){
+      console.error(err);
+      showErr('Analysis error: '+err.message);
+      btn.textContent='▶ Run Analysis';
+      btn.disabled=false;
+      pw.style.display='none';
+    }
+  },30);
+}
+
+// ── Table render ───────────────────────────────────────────────────────────
+function fmtSlot(m){ var h=Math.floor(m/60),mn=m%60,ap=h>=12?'PM':'AM',hh=h>12?h-12:(h===0?12:h); return hh+':'+(mn<10?'0':'')+mn+' '+ap; }
+
+// Long format with seconds (HH:MM:SS AM/PM) — used by the Attendance Table CSV
+// so the output matches the typical Excel time-of-day display.
+function fmtSlotLong(m){ var h=Math.floor(m/60),mn=m%60,ap=h>=12?'PM':'AM',hh=h>12?h-12:(h===0?12:h); return hh+':'+(mn<10?'0':'')+mn+':00 '+ap; }
+
+function renderTable(){
+  var onlyPresent=document.getElementById('onlyPresent').checked;
+  var filtered=onlyPresent?results.filter(function(r){ return r.totalPresent>0; }):results;
+  var t=document.getElementById('resultTable');
+
+  // ── Pagination math ──
+  var total = filtered.length;
+  var totalPages = Math.max(1, Math.ceil(total / pageSize));
+  if(currentPage >= totalPages) currentPage = totalPages - 1;
+  if(currentPage < 0) currentPage = 0;
+  var startIdx = currentPage * pageSize;
+  var endIdx = Math.min(startIdx + pageSize, total);
+  var pageRows = filtered.slice(startIdx, endIdx);
+
+  // ── Header ──
+  // Using array.push().join('') is much faster than '+=' for big strings.
+  var headParts = ['<thead><tr><th style="min-width:200px">Lead Identifier</th>'];
+  for(var di=0; di<dimensions.length; di++){
+    headParts.push('<th style="min-width:90px">'+escapeHtml(dimensions[di].label)+'</th>');
+  }
+  headParts.push('<th style="min-width:110px">Score</th>');
+  if(!compactMode){
+    for(var si=0;si<slots.length;si++){
+      var isH=slots[si]%30===0;
+      headParts.push('<th class="slot-hdr'+(isH?' is-half':'')+'">'+fmtSlot(slots[si])+'</th>');
+    }
+  }
+  headParts.push('</tr></thead>');
+
+  // ── Body ──
+  var bodyParts = ['<tbody>'];
+  var nSlots = slots.length;
+  for(var ri=0;ri<pageRows.length;ri++){
+    var r=pageRows[ri];
+    var pct=nSlots?Math.round(r.totalPresent/nSlots*100):0;
+    var id=escapeHtml(r.lead.email||r.lead.phone||'—');
+    bodyParts.push('<tr><td class="lead-email" title="',id,'">',id,'</td>');
+    for(var di=0; di<dimensions.length; di++){
+      var dimVal = escapeHtml(r.lead[dimensions[di].key]||'—');
+      bodyParts.push('<td class="age-cell">',dimVal,'</td>');
+    }
+    if(r.totalPresent>0){
+      bodyParts.push('<td class="score"><div>',r.totalPresent,'/',nSlots,'</div><div class="mini-bar"><div class="mini-fill" style="width:',pct,'%"></div></div></td>');
+    } else {
+      bodyParts.push('<td class="score-zero">0/',nSlots,'</td>');
+    }
+    if(!compactMode){
+      var pres = r.presence;
+      for(var si=0;si<nSlots;si++){
+        bodyParts.push(pres[slots[si]]
+          ?'<td class="slot-cell slot-yes">●</td>'
+          :'<td class="slot-cell slot-no">·</td>');
+      }
+    }
+    bodyParts.push('</tr>');
+  }
+  if(!pageRows.length){
+    var fixedCols = 2 + dimensions.length; // identifier + each dimension + score
+    var cols = compactMode ? fixedCols : (fixedCols+nSlots);
+    bodyParts.push('<tr><td colspan="',cols,'" style="text-align:center;padding:2rem;color:#3d5a72">No results match filter</td></tr>');
+  }
+  bodyParts.push('</tbody>');
+
+  t.innerHTML = headParts.join('') + bodyParts.join('');
+
+  // ── Pagination UI ──
+  var pgWrap = document.getElementById('pagination');
+  if(total > pageSize){
+    pgWrap.classList.add('active');
+    document.getElementById('pageInfo').textContent =
+      'Showing '+(startIdx+1).toLocaleString()+'–'+endIdx.toLocaleString()+' of '+total.toLocaleString()+' leads';
+    document.getElementById('pageNum').textContent = 'Page '+(currentPage+1)+' / '+totalPages;
+    document.getElementById('firstBtn').disabled = currentPage===0;
+    document.getElementById('prevBtn').disabled  = currentPage===0;
+    document.getElementById('nextBtn').disabled  = currentPage>=totalPages-1;
+    document.getElementById('lastBtn').disabled  = currentPage>=totalPages-1;
+  } else {
+    pgWrap.classList.remove('active');
+  }
+}
+
+// ── Pagination & filter control handlers ───────────────────────────────────
+function resetAndRender(){ currentPage = 0; renderTable(); }
+function onCompactChange(){ compactMode = document.getElementById('compactToggle').checked; renderTable(); }
+function onPageSizeChange(){ pageSize = parseInt(document.getElementById('pageSize').value,10) || 100; currentPage = 0; renderTable(); }
+function goToPage(p){
+  var onlyPresent=document.getElementById('onlyPresent').checked;
+  var total = onlyPresent ? results.filter(function(r){return r.totalPresent>0;}).length : results.length;
+  var totalPages = Math.max(1, Math.ceil(total / pageSize));
+  if(p<0) p=0; if(p>=totalPages) p=totalPages-1;
+  currentPage = p;
+  renderTable();
+  // Scroll table back to top for new page
+  var ts = document.querySelector('.tbl-scroll');
+  if(ts) ts.scrollTop = 0;
+}
+function goToLastPage(){
+  var onlyPresent=document.getElementById('onlyPresent').checked;
+  var total = onlyPresent ? results.filter(function(r){return r.totalPresent>0;}).length : results.length;
+  goToPage(Math.ceil(total / pageSize) - 1);
+}
+
+// ── CSV export ─────────────────────────────────────────────────────────────
+// Adds two summary rows at the bottom: TOTAL ATTENDED (count per slot) and
+// ATTENDANCE % (count / total leads). Separated from data by a blank row so
+// Excel filters on the matrix don't pull them in.
+// Phone numbers wrapped in ="..." to stop Excel from rendering them as
+// scientific notation (9.91E+09 → 9911234567).
+function exportCSV(){
+  if(!results.length) return;
+  var totalLeads = results.length;
+  var lines = [];
+
+  // ── Header ──
+  // Insert dimension columns ("Lead Age", "City Tier", "Salary") right after
+  // "Lead Phone" when present, so analysts can pivot/filter the matrix in
+  // Excel by any dimension.
+  var header = ['Lead Email','Lead Phone'];
+  for(var di=0; di<dimensions.length; di++){
+    header.push('"Lead '+dimensions[di].label+'"');
+  }
+  header.push('Slots Present','Total Slots');
+  for(var si=0;si<slots.length;si++) header.push('"'+fmtSlot(slots[si])+'"');
+  lines.push(header.join(','));
+
+  // ── Lead rows ──
+  for(var ri=0;ri<results.length;ri++){
+    var r=results[ri];
+    var email = (r.lead.email||'').replace(/"/g,'""');
+    var phone = (r.lead.phone||'');
+    // ="..." forces Excel/Sheets to treat the cell as text, preserving leading
+    // zeros and avoiding scientific-notation rounding on long numbers.
+    var phoneCell = phone ? '="'+phone+'"' : '';
+    var row = ['"'+email+'"', phoneCell];
+    for(var di=0; di<dimensions.length; di++){
+      row.push('"'+(r.lead[dimensions[di].key]||'').replace(/"/g,'""')+'"');
+    }
+    row.push(r.totalPresent, slots.length);
+    for(var si=0;si<slots.length;si++) row.push(r.presence[slots[si]]?'Yes':'No');
+    lines.push(row.join(','));
+  }
+
+  // Width of the fixed-column prefix (before per-slot columns).
+  // email + phone + [each dimension column] + slotsPresent + totalSlots
+  var prefixWidth = 4 + dimensions.length;
+  function emptyPrefix(label){
+    var arr = new Array(prefixWidth);
+    arr[0] = label;
+    for(var i=1;i<prefixWidth;i++) arr[i]='';
+    return arr;
+  }
+
+  // ── Overall summary rows (per-slot totals) ──
+  lines.push(''); // blank separator so Excel filters stay scoped to the data
+  var countRow = emptyPrefix('TOTAL ATTENDED');
+  var pctRow   = emptyPrefix('ATTENDANCE %');
+  for(var si=0;si<slots.length;si++){
+    var c = slotCounts[si];
+    countRow.push(c);
+    pctRow.push((totalLeads ? (c/totalLeads*100) : 0).toFixed(2)+'%');
+  }
+  lines.push(countRow.join(','));
+  lines.push(pctRow.join(','));
+
+  // ── Per-dimension, per-group summary rows ──
+  // Each group gets a count row and a % row. The % uses the group's own size
+  // as denominator. For City Tier and Salary, the "Data Not Available" group
+  // appears as a count row but its % uses its own count too — interpret with
+  // caution (these leads have no known dimension value).
+  for(var di=0; di<dimensions.length; di++){
+    var d = dimensions[di];
+    lines.push(''); // visual separator between dimensions in Excel
+    lines.push(emptyPrefix('── '+d.label.toUpperCase()+' ──').join(','));
+    for(var gi=0; gi<d.groups.length; gi++){
+      var g = d.groups[gi];
+      var gTotal = d.leadCounts[g] || 0;
+      var gCountRow = emptyPrefix(d.label+': '+g + ' · COUNT (n=' + gTotal + ')');
+      var gPctRow   = emptyPrefix(d.label+': '+g + ' · %');
+      for(var si=0;si<slots.length;si++){
+        var gc = d.slotCounts[g][si];
+        gCountRow.push(gc);
+        gPctRow.push((gTotal ? (gc/gTotal*100) : 0).toFixed(2)+'%');
+      }
+      lines.push(gCountRow.join(','));
+      lines.push(gPctRow.join(','));
+    }
+  }
+
+  var csv = lines.join('\n') + '\n';
+  var blob=new Blob(["\uFEFF",csv],{type:"text/csv;charset=utf-8"});
+  var url=URL.createObjectURL(blob);
+  var a=document.createElement('a');
+  a.href=url; a.download='attendance_intel.csv'; a.click();
+  URL.revokeObjectURL(url);
+}
+
+// ── Escape HTML ────────────────────────────────────────────────────────────
+function escapeHtml(s){
+  return String(s==null?'':s).replace(/[&<>"']/g,function(c){
+    return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
+  });
+}
+
+// ── Per-slot attendance summary ────────────────────────────────────────────
+// For each slot, count how many leads were present, then compute the % of
+// total leads. Identifies the peak slot for visual emphasis.
+// When the upload has Leads Age, the table expands sideways: one Count/% pair
+// per age group, plus an "All" pair on the left as the overall baseline.
+function renderSummary(){
+  if(!results.length || !slots.length){
+    document.getElementById('summaryPanel').style.display='none';
+    return;
+  }
+  var labelRaw = document.getElementById('sessionLabel').value.trim() || 'Attendance';
+  var label = escapeHtml(labelRaw);
+  var t = document.getElementById('summaryTable');
+  var totalLeads = results.length;
+
+  // Overall peak — drives row highlighting against the overall column.
+  var peak = 0;
+  for(var i=0;i<slotCounts.length;i++) if(slotCounts[i]>peak) peak = slotCounts[i];
+
+  // ── Header (two rows when dimensions present) ──
+  // Row 1: dimension group headers spanning each (count, %) pair
+  // Row 2: actual column headers
+  //
+  // Without dimensions, just one header row.
+  var hasDims = dimensions.length > 0;
+
+  var topRow = ['<tr>',
+    '<th rowspan="2" style="min-width:120px;vertical-align:middle">Time</th>',
+    '<th colspan="2" class="dim-group-hdr">Overall</th>'
+  ];
+  for(var di=0; di<dimensions.length; di++){
+    var d = dimensions[di];
+    var dLabel = escapeHtml(d.label);
+    topRow.push('<th colspan="'+(d.groups.length*2)+'" class="dim-group-hdr">'+dLabel+'</th>');
+  }
+  topRow.push('</tr>');
+
+  var subRow = ['<tr>',
+    '<th style="min-width:120px">'+label+'</th>',
+    '<th style="min-width:80px">%</th>'
+  ];
+  for(var di=0; di<dimensions.length; di++){
+    var d = dimensions[di];
+    for(var gi=0; gi<d.groups.length; gi++){
+      var g = escapeHtml(d.groups[gi]);
+      var n = d.leadCounts[d.groups[gi]] || 0;
+      subRow.push('<th style="min-width:90px" title="'+n+' leads">'+g+'</th>');
+      subRow.push('<th style="min-width:70px">%</th>');
+    }
+  }
+  subRow.push('</tr>');
+
+  var head;
+  if(hasDims){
+    head = '<thead>' + topRow.join('') + subRow.join('') + '</thead>';
+  } else {
+    head = '<thead><tr>'
+      + '<th style="min-width:140px">Time</th>'
+      + '<th style="min-width:160px">'+label+'</th>'
+      + '<th style="min-width:140px">Attendance %</th>'
+      + '</tr></thead>';
+  }
+
+  // ── Body ──
+  var rows = new Array(slots.length);
+  for(var si=0;si<slots.length;si++){
+    var count = slotCounts[si];
+    var pct = totalLeads ? (count/totalLeads*100) : 0;
+    var isPeak = (count===peak && peak>0);
+
+    var rowParts = ['<tr'+(isPeak?' class="peak-row"':'')+'>',
+      '<td class="time-col">'+fmtSlot(slots[si])+'</td>',
+      '<td class="count-col'+(isPeak?' is-peak':'')+'">'+count+'</td>',
+      '<td class="pct-col">'+pct.toFixed(2)+'%</td>'
+    ];
+    for(var di=0; di<dimensions.length; di++){
+      var d = dimensions[di];
+      for(var gi=0; gi<d.groups.length; gi++){
+        var g = d.groups[gi];
+        var gc = d.slotCounts[g][si];
+        var gTotal = d.leadCounts[g] || 0;
+        // Percentage uses the group's own size as denominator — interpret as
+        // "X% of all <group> leads were present at this slot".
+        var gpct = gTotal ? (gc/gTotal*100) : 0;
+        rowParts.push('<td class="count-col">'+gc+'</td>');
+        rowParts.push('<td class="pct-col">'+gpct.toFixed(2)+'%</td>');
+      }
+    }
+    rowParts.push('</tr>');
+    rows[si] = rowParts.join('');
+  }
+  t.innerHTML = head + '<tbody>' + rows.join('') + '</tbody>';
+}
+
+// ── Re-render summary live if user changes the session label ──────────────
+document.addEventListener('input', function(e){
+  if(e.target && e.target.id==='sessionLabel' && results.length){
+    renderSummary();
+  }
+});
+
+// ── Attendance Table CSV (Time · Count · %) ────────────────────────────────
+// Matches the simple 3-column report format. File goes to a clean filename
+// derived from the session label when present.
+function downloadAttendanceTable(){
+  if(!results.length || !slots.length) return;
+  var labelRaw = document.getElementById('sessionLabel').value.trim() || 'Attendance';
+  var labelCsv = '"'+labelRaw.replace(/"/g,'""')+'"';
+  var totalLeads = results.length;
+
+  // ── Build header ──
+  // Always: Time, <label> (all), Attendance % (all)
+  // If age data: ... + (count, %) pair per age group
+  var headerCols = ['Time', labelCsv, 'Attendance %'];
+  // For each dimension, add a (count, %) pair per group, prefixed with the
+  // dimension label so the columns are self-explanatory in Excel.
+  // e.g. for City Tier with T1/T2/T3:  "City Tier · T1", "City Tier · T1 %"
+  for(var di=0; di<dimensions.length; di++){
+    var d = dimensions[di];
+    for(var gi=0; gi<d.groups.length; gi++){
+      var g = d.groups[gi];
+      var colName = d.label + ' · ' + g;
+      var colEsc = '"'+colName.replace(/"/g,'""')+'"';
+      headerCols.push(colEsc);
+      headerCols.push(colEsc.replace(/"$/,' %"'));
+    }
+  }
+  var lines = [headerCols.join(',')];
+
+  for(var si=0;si<slots.length;si++){
+    var count = slotCounts[si];
+    var pct = totalLeads ? (count/totalLeads*100) : 0;
+    var row = ['"'+fmtSlotLong(slots[si])+'"', count, pct.toFixed(2)+'%'];
+    for(var di=0; di<dimensions.length; di++){
+      var d = dimensions[di];
+      for(var gi=0; gi<d.groups.length; gi++){
+        var g = d.groups[gi];
+        var gc = d.slotCounts[g][si];
+        var gTotal = d.leadCounts[g] || 0;
+        var gpct = gTotal ? (gc/gTotal*100) : 0;
+        row.push(gc);
+        row.push(gpct.toFixed(2)+'%');
+      }
+    }
+    lines.push(row.join(','));
+  }
+  var csv = lines.join('\n') + '\n';
+
+  // Filename from session label (sanitized) — e.g. "Python (Snehil).csv"
+  var safe = labelRaw.replace(/[^a-zA-Z0-9 _()\-]/g,'').trim() || 'attendance_table';
+  var filename = safe + '.csv';
+
+  var blob = new Blob(["\uFEFF",csv],{type:"text/csv;charset=utf-8"});
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement('a');
+  a.href=url; a.download=filename; a.click();
+  URL.revokeObjectURL(url);
+}
+
+// ── Retention by Minutes CSV ───────────────────────────────────────────────
+// Outputs a retention curve: for each minute threshold (in slot-interval
+// steps), how many leads attended ≥ that many minutes.
+// Example: 50 slots × 5 min each → thresholds 250, 245, …, 10, 5.
+// "Mins=250" answers "how many leads attended every slot (full session)?"
+// "Mins=5" answers "how many leads showed up at all?"
+//
+// Algorithm: build a slot-count histogram (O(leads)), then a reverse
+// cumulative sum (O(slots)). Total cost is linear and tiny — runs instantly
+// even on 100k leads × 1000 slots.
+function downloadRetentionCurve(){
+  if(!results.length || !slots.length) return;
+
+  // Interval inferred from the slot list (more reliable than reading the DOM).
+  var interval = slots.length > 1 ? (slots[1] - slots[0]) : 5;
+  var maxSlots = slots.length;
+
+  // Histogram: hist[k] = number of leads with exactly k slots present
+  // For each dimension, build one histogram per group too.
+  var hist = new Array(maxSlots + 1);
+  for(var i=0;i<=maxSlots;i++) hist[i]=0;
+
+  // histByDim[dimensionIdx][group] = histogram for that dim-group
+  var histByDim = [];
+  for(var di=0; di<dimensions.length; di++){
+    var d = dimensions[di];
+    var byGroup = {};
+    for(var gi=0; gi<d.groups.length; gi++){
+      var g = d.groups[gi];
+      byGroup[g] = new Array(maxSlots + 1);
+      for(var i=0;i<=maxSlots;i++) byGroup[g][i]=0;
+    }
+    histByDim.push(byGroup);
+  }
+
+  // Single pass over results — tally overall + every dimension at once.
+  for(var i=0;i<results.length;i++){
+    var r = results[i];
+    hist[r.totalPresent]++;
+    for(var di=0; di<dimensions.length; di++){
+      var d = dimensions[di];
+      var gv = r.lead[d.key];
+      if(histByDim[di][gv]) histByDim[di][gv][r.totalPresent]++;
+    }
+  }
+
+  // ── Header ──
+  // Always: Mins, All count, All %
+  // Per dimension: + (count, %) pair per group, with column names prefixed
+  // by the dimension label so the same group name in different dimensions
+  // doesn't collide (e.g. "Unknown" could exist in multiple dimensions).
+  var totalLeads = results.length;
+  var headerCols = ['Mins', 'All', 'All %'];
+  for(var di=0; di<dimensions.length; di++){
+    var d = dimensions[di];
+    for(var gi=0; gi<d.groups.length; gi++){
+      var colName = d.label + ' · ' + d.groups[gi];
+      var colEsc = '"'+colName.replace(/"/g,'""')+'"';
+      headerCols.push(colEsc);
+      headerCols.push(colEsc.replace(/"$/,' %"'));
+    }
+  }
+  var lines = [headerCols.join(',')];
+
+  // Reverse-cumulative walk: each loop step adds hist[s] to the running totals
+  // for the overall column AND every dimension-group column simultaneously.
+  // Cost stays linear: O(slots × (1 + Σ groupsPerDim)).
+  var cumulative = 0;
+  var cumulativeByDim = [];
+  for(var di=0; di<dimensions.length; di++){
+    var d = dimensions[di];
+    var c = {};
+    for(var gi=0; gi<d.groups.length; gi++) c[d.groups[gi]] = 0;
+    cumulativeByDim.push(c);
+  }
+
+  for(var s = maxSlots; s >= 1; s--){
+    cumulative += hist[s];
+    var allPct = totalLeads ? (cumulative/totalLeads*100) : 0;
+    var row = [(s * interval), cumulative, allPct.toFixed(2)+'%'];
+    for(var di=0; di<dimensions.length; di++){
+      var d = dimensions[di];
+      for(var gi=0; gi<d.groups.length; gi++){
+        var g = d.groups[gi];
+        cumulativeByDim[di][g] += histByDim[di][g][s];
+        var gTotal = d.leadCounts[g] || 0;
+        // For City Tier and Salary, the "Data Not Available" group has its
+        // own % computed against its own count — interpret with caution.
+        // For real groups (T1/T2/T3, salary bands, age bands), the % is
+        // "X% of all <group> leads attended at least N minutes" — exactly
+        // the metric the user asked for in the worked example
+        // (e.g. 30-50 has 800 leads, 400 stayed ≥180 min → 50%).
+        var gPct = gTotal ? (cumulativeByDim[di][g]/gTotal*100) : 0;
+        row.push(cumulativeByDim[di][g]);
+        row.push(gPct.toFixed(2)+'%');
+      }
+    }
+    lines.push(row.join(','));
+  }
+  var csv = lines.join('\n') + '\n';
+
+  // Filename based on session label
+  var labelRaw = document.getElementById('sessionLabel').value.trim() || 'attendance';
+  var safe = labelRaw.replace(/[^a-zA-Z0-9 _()\-]/g,'').trim() || 'attendance';
+  var filename = safe + '_retention.csv';
+
+  var blob = new Blob(["\uFEFF",csv],{type:"text/csv;charset=utf-8"});
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement('a');
+  a.href=url; a.download=filename; a.click();
+  URL.revokeObjectURL(url);
+}
+</script>
+</body>
+</html>
